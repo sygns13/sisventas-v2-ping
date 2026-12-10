@@ -1,0 +1,56 @@
+# Fragmento de compose de ping (perfil servicios). Lo incluye plataforma/compose.servicios.yaml
+# con `include:`; las variables salen de plataforma/versions.env y plataforma/.env.
+# Levantar: `task up` (en este repo) o `task servicio:up SVC=ping` (en plataforma).
+services:
+  ping:
+    build:
+      context: .
+      additional_contexts:
+        libs-go: ../libs-go
+      args:
+        SV_IMG_GO: ${SV_IMG_GO:?falta plataforma/versions.env}
+        SV_IMG_DISTROLESS: ${SV_IMG_DISTROLESS:?falta plataforma/versions.env}
+    image: sisventas-v2/ping:local
+    profiles: [servicios]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    environment:
+      SV_ENV: ${SV_ENV:-local}
+      SV_VERSION: local
+      SV_OTEL_ENDPOINT: http://otel-collector:4317
+      SV_HTTP_ADDR: ":8080"
+      # TEMPORAL (sin auth hasta 02-identidad T6): tenant desde X-Tenant-Id. Solo local/ci.
+      SV_TENANT_CABECERA: "true"
+      SV_PG_DSN_APP: postgres://ping_app:${SV_PG_PING_APP_PASSWORD:?falta plataforma/.env}@postgres:5432/ping?sslmode=disable
+      SV_PG_DSN_OWNER: postgres://ping_owner:${SV_PG_PING_OWNER_PASSWORD:?}@postgres:5432/ping?sslmode=disable
+      SV_PG_DSN_RELAY: postgres://ping_relay:${SV_PG_PING_RELAY_PASSWORD:?}@postgres:5432/ping?sslmode=disable
+      SV_NATS_URL: nats://nats:4222
+      SV_NATS_USER: ping
+      SV_NATS_PASSWORD: ${SV_NATS_PING_PASSWORD:?}
+    networks: [sv-edge, sv-internal]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.ping.rule: Host(`app.${SV_DOMINIO:-sisventas.localhost}`) && PathPrefix(`/api/ping`)
+      traefik.http.routers.ping.entrypoints: websecure
+      traefik.http.routers.ping.middlewares: sv-ratelimit@file
+      traefik.http.services.ping.loadbalancer.server.port: "8080"
+    healthcheck:
+      test: ["CMD", "/ping", "salud"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 10s
+    mem_limit: 128m
+
+networks:
+  sv-edge:
+    name: sv-edge
+    external: true
+  sv-internal:
+    name: sv-internal
+    external: true

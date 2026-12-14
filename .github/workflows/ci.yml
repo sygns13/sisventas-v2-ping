@@ -14,15 +14,12 @@ concurrency:
 
 jobs:
   go:
-    uses: sygns13/sisventas-v2-plataforma/.github/workflows/go.yml@tarea/01-plataforma-T8
+    uses: sygns13/sisventas-v2-plataforma/.github/workflows/go.yml@v1
     permissions:
       contents: read
       packages: write
     with:
       servicio: ping
-      plataforma-ref: tarea/01-plataforma-T8
 
   secretos:
-    uses: sygns13/sisventas-v2-plataforma/.github/workflows/secrets.yml@tarea/01-plataforma-T8
-    with:
-      plataforma-ref: tarea/01-plataforma-T8
+    uses: sygns13/sisventas-v2-plataforma/.github/workflows/secrets.yml@v1

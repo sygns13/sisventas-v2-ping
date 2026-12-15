@@ -38,8 +38,9 @@ services:
       traefik.enable: "true"
       traefik.http.routers.ping.rule: Host(`app.${SV_DOMINIO:-sisventas.localhost}`) && PathPrefix(`/api/ping`)
       traefik.http.routers.ping.entrypoints: websecure
-      # ForwardAuth (authz) en el borde; el servicio vuelve a validar el JWT (02-identidad design §3)
-      traefik.http.routers.ping.middlewares: sv-forwardauth@file,sv-ratelimit@file
+      # Rate limit primero (también cuenta los 401) y luego ForwardAuth (authz); el servicio vuelve a validar el JWT
+      # (02-identidad design §3, R143). plataforma: task borde:verificar
+      traefik.http.routers.ping.middlewares: sv-ratelimit@file,sv-forwardauth@file
       traefik.http.services.ping.loadbalancer.server.port: "8080"
     healthcheck:
       test: ["CMD", "/ping", "salud"]
